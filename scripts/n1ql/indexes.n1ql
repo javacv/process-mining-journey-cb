@@ -1,0 +1,9 @@
+-- Create indexes for ckmaps
+CREATE PRIMARY INDEX IF NOT EXISTS ON `stitch`.`app`.`ckmaps`;
+CREATE INDEX idx_ckmaps_ck ON `stitch`.`app`.`ckmaps`(ck);
+
+-- Create indexes for journeys
+CREATE PRIMARY INDEX IF NOT EXISTS ON `stitch`.`app`.`journeys`;
+CREATE INDEX idx_journeys_cks_array ON `stitch`.`app`.`journeys`(DISTINCT ARRAY ck FOR ck IN cks END);
+CREATE INDEX idx_journeys_time ON `stitch`.`app`.`journeys`(startTs, endTs);
+CREATE INDEX idx_journeys_active ON `stitch`.`app`.`journeys`(active);

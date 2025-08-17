@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: stitcher
+
+stitch:
+  kafka:
+    bootstrapServers: localhost:9092
+    topic: events_raw
+    groupId: stitchers
+    concurrency: 4
+  couchbase:
+    connectionString: couchbase://localhost
+    username: Administrator
+    password: password
+    bucket: stitch
+    scope: app
+    durabilityLevel: NONE
+    ckmapsCollection: ckmaps
+    journeysCollection: journeys
+  locks:
+    ttlMillis: 8000
+    retryMax: 20
+    retryBackoffMinMillis: 5
+    retryBackoffMaxMillis: 200
