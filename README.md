@@ -87,3 +87,44 @@ CREATE INDEX idx_journeys_cks_array ON `stitch`.`app`.`journeys`(DISTINCT ARRAY 
 CREATE INDEX idx_journeys_time ON `stitch`.`app`.`journeys`(startTs, endTs);
 CREATE INDEX idx_journeys_active ON `stitch`.`app`.`journeys`(active);
 ```
+
+
+# Why Couchbase (vs Elasticsearch) for Journey Stitching 
+
+Context: Real‑time journey stitching with heavy read/modify/write on small, related docs (CK → journey mapping + journey heads), frequent merges, and strict convergence under concurrency.
+
+The Case for Couchbase
+
+Built for OLTP, not just search. Couchbase is a distributed KV + JSON document store optimized for low‑latency read/modify/write. Elasticsearch excels at index-and-search and analytical reads, not as the primary transactional system of record.
+
+Multi‑document ACID transactions. Journey merges touch multiple docs (e.g., many CKs + winner/loser journeys). Couchbase supports true transactions (SQL++/N1QL or SDK) across documents, ensuring atomic winner‑selection + CK repoint + event append. Elasticsearch lacks cross‑document ACID semantics.
+
+CAS (Compare‑And‑Swap) & lightweight locking. Per-document CAS makes implementing deterministic winner selection and per‑CK locks straightforward and fast. In ES you rely on version conflicts and scripted retries without a true multi‑doc commit.
+
+Sub‑document mutations (partial updates). Couchbase can update parts of a JSON (arrays, counters, fields) without rewriting the entire document. ES updates typically reindex the whole source, and nested arrays make conflicts and write amplification worse during merges.
+
+Predictable low latency & read‑your‑writes. With durability levels and KV lookups, you get stable millisecond latencies for hot keys (CKs, journey heads). ES search visibility depends on refresh intervals; heavy indexing and scripts increase tail latency.
+
+Hot‑key throughput. CK maps are tiny, extremely hot records. Couchbase KV operations (get/upsert/subdoc) handle this pattern efficiently without the overhead of inverted indexing.
+
+TTL/expiry for ephemeral locks & state. Couchbase supports per‑document expiry natively—useful for CK locks, temporary merge flags, etc. ES requires custom fields + jobs or ILM—more operational glue.
+
+Flexible query path. Besides KV by key, you can query with N1QL/SQL++ (ad-hoc validations, ops dashboards) with secondary indexes, without converting everything into search indices.
+
+Operational fit. Clear separation of services (Data, Index, Query, Analytics), memory‑optimized buckets, and XDCR for DR make it practical as the stitching system of record. You can still stream to ES for search/visualization (CQRS pattern).
+
+What This Means for Stitching
+
+Winner selection + merge can be a single transaction that: (1) verifies/claims CKs, (2) updates the winner journey, (3) deactivates losers, and (4) repoints CKs—atomically.
+
+Conflict strategy becomes CAS + transactions rather than ES-style “script & retry” loops under high contention.
+
+Document growth control via subdoc updates (append event if not exists, upsert counters) avoids reindexing large nested arrays.
+
+When Elasticsearch Still Shines
+
+Full‑text search, aggregations, dashboards (Kibana/Lens), and exploratory analytics over large volumes of events.
+
+Read‑heavy reporting and time‑series aggregations where the index-and-search engine is the right tool.
+
+Bottom line: Use Couchbase as the transactional source of truth for journey stitching (locks, merges, CK maps, event appends). Mirror to Elasticsearch for search and analytics. This balances correctness + latency on writes with powerful read experiences.
