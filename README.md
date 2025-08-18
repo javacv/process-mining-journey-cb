@@ -128,3 +128,6 @@ Full‑text search, aggregations, dashboards (Kibana/Lens), and exploratory anal
 Read‑heavy reporting and time‑series aggregations where the index-and-search engine is the right tool.
 
 Bottom line: Use Couchbase as the transactional source of truth for journey stitching (locks, merges, CK maps, event appends). Mirror to Elasticsearch for search and analytics. This balances correctness + latency on writes with powerful read experiences.
+
+
+## One-liner: For real-time, concurrent journey stitching, you need OLTP-grade atomicity and low-latency updates—Couchbase provides that; Elasticsearch doesn’t.
