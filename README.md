@@ -1,5 +1,17 @@
 # Stitcher — Kafka + Couchbase (2 Collections) — Java 21 / Spring Boot
+# common logic
+1. discovers existing CK→journey mappings,
 
+2. chooses a winner (lexicographic min of candidate journey IDs, or new ULID),
+
+3. claims CKs (updates ckmaps atomically),
+
+4. merges loser journeys into the winner (updates winner + deactivates losers),
+
+5. upserts the event into winner (idempotent by eventId),
+
+6. commits (atomic: all-or-nothing).
+   
 **Goal**: Real-time stitching of events into journeys using only **two Couchbase collections**: `ckmaps` and `journeys`.
 Designed for high concurrency, high read volume, fault tolerance, and horizontal scalability.
 
